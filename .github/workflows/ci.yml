@@ -1,0 +1,54 @@
+name: CI & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Package Windows release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          New-Item -ItemType Directory -Force -Path "dist\stage" | Out-Null
+          Copy-Item "target\release\facet.exe" "dist\stage\facet.exe"
+          Copy-Item "register-explorer.ps1" "dist\stage\register-explorer.ps1"
+          Copy-Item "README.md" "dist\stage\README.md"
+          Copy-Item "LICENSE" "dist\stage\LICENSE"
+          Compress-Archive -Path "dist\stage\*" -DestinationPath "dist\Facet-$tag-windows-x64.zip" -Force
+          Copy-Item "target\release\facet.exe" "dist\facet.exe"
+          $h1 = (Get-FileHash "dist\Facet-$tag-windows-x64.zip" -Algorithm SHA256).Hash.ToLower()
+          $h2 = (Get-FileHash "dist\facet.exe" -Algorithm SHA256).Hash.ToLower()
+          "$h1  Facet-$tag-windows-x64.zip`n$h2  facet.exe" | Set-Content -Encoding ascii "dist\SHA256SUMS.txt"
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/Facet-${{ github.ref_name }}-windows-x64.zip
+            dist/facet.exe
+            dist/SHA256SUMS.txt
+          generate_release_notes: true
