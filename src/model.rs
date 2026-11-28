@@ -181,7 +181,7 @@ pub struct ModelStats {
     pub file_name: String,
     pub file_path: PathBuf,
     pub file_size_bytes: u64,
-    pub gltf_version: String,
+    pub format_label: String,
     pub generator: Option<String>,
     pub extensions_used: Vec<String>,
     pub triangles: usize,
@@ -216,7 +216,7 @@ pub struct LoadedModel {
     pub radius: f32,
 }
 
-fn build_mip_chain(w: u32, h: u32, level0: Vec<u8>) -> Vec<(u32, u32, Vec<u8>)> {
+pub(crate) fn build_mip_chain(w: u32, h: u32, level0: Vec<u8>) -> Vec<(u32, u32, Vec<u8>)> {
     let w = w.max(1);
     let h = h.max(1);
     let mip_levels = (w.max(h) as f32).log2().floor() as usize + 1;
@@ -282,7 +282,7 @@ fn build_mip_chain(w: u32, h: u32, level0: Vec<u8>) -> Vec<(u32, u32, Vec<u8>)> 
     mips
 }
 
-fn decode_raw_image_bytes(bytes: &[u8], idx: usize, name: Option<String>) -> DecodedImage {
+pub(crate) fn decode_raw_image_bytes(bytes: &[u8], idx: usize, name: Option<String>) -> DecodedImage {
     let decoded = image::load_from_memory(bytes)
         .map(|im| im.to_rgba8())
         .unwrap_or_else(|_| image::RgbaImage::from_pixel(1, 1, image::Rgba([255, 0, 255, 255])));
@@ -523,6 +523,19 @@ fn slot_from_ext_json(
         wrap_t: sampler.wrap_t().into(),
         transform: UvTransform::default(),
     })
+}
+
+pub fn load_model(path: &Path) -> Result<LoadedModel, String> {
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    match ext.as_str() {
+        "fbx" => crate::fbx_loader::load_fbx_model(path),
+        "glb" | "gltf" => load_gltf_model(path),
+        _ => Err(format!("Unsupported 3D model format: .{ext}")),
+    }
 }
 
 pub fn load_gltf_model(path: &Path) -> Result<LoadedModel, String> {
@@ -945,7 +958,7 @@ pub fn load_gltf_model(path: &Path) -> Result<LoadedModel, String> {
         file_name,
         file_path: path.to_path_buf(),
         file_size_bytes: meta.len(),
-        gltf_version,
+        format_label: format!("glTF {gltf_version}"),
         generator,
         extensions_used,
         triangles: total_tris,
@@ -1009,7 +1022,7 @@ pub fn list_sibling_models(path: &Path) -> Vec<SiblingModel> {
 pub fn is_model_path(path: &Path) -> bool {
     path.extension()
         .and_then(|e| e.to_str())
-        .map(|ext| matches!(ext.to_ascii_lowercase().as_str(), "glb" | "gltf"))
+        .map(|ext| matches!(ext.to_ascii_lowercase().as_str(), "glb" | "gltf" | "fbx"))
         .unwrap_or(false)
 }
 

@@ -214,7 +214,7 @@ pub fn draw_ui(
                 ui.label(RichText::new("3D").size(10.5).color(TEXT_MUTED).monospace());
                 ui.separator();
 
-                if ui.button("Open GLB").on_hover_text("Open .glb / .gltf (Ctrl+O)").clicked() {
+                if ui.button("Open 3D").on_hover_text("Open .glb / .gltf / .fbx (Ctrl+O)").clicked() {
                     actions.open_dialog = true;
                 }
 
@@ -295,19 +295,19 @@ pub fn draw_ui(
                     if assoc.supported {
                         if assoc.registered {
                             ui.label(
-                                RichText::new("Explorer .GLB")
+                                RichText::new("Explorer Ready")
                                     .size(11.0)
                                     .color(GREEN)
                                     .monospace(),
                             )
                             .on_hover_text(format!(
-                                "Windows Explorer double-click opens:\n{}",
+                                "Windows Explorer double-click (.glb, .gltf, .fbx) opens:\n{}",
                                 assoc.exe_path
                             ));
                         } else if ui
                             .add(
                                 egui::Button::new(
-                                    RichText::new("Register .GLB")
+                                    RichText::new("Register Explorer")
                                         .size(11.5)
                                         .color(DARK_INK)
                                         .strong(),
@@ -700,7 +700,7 @@ pub fn draw_ui(
                             );
                             ui.add_space(4.0);
                             ui.label(
-                                RichText::new("Native Rust PBR Viewer for GLB & glTF 2.0")
+                                RichText::new("Native Rust PBR Viewer for GLB, glTF & FBX")
                                     .size(13.0)
                                     .color(TEXT_MUTED),
                             );
@@ -721,14 +721,14 @@ pub fn draw_ui(
                             if ui
                                 .add(
                                     egui::Button::new(
-                                        RichText::new("Open .GLB / .GLTF File")
+                                        RichText::new("Open .GLB / .GLTF / .FBX File")
                                             .size(14.0)
                                             .strong()
                                             .color(DARK_INK),
                                     )
                                     .fill(ACCENT)
                                     .stroke(Stroke::NONE)
-                                    .min_size(Vec2::new(220.0, 38.0))
+                                    .min_size(Vec2::new(240.0, 38.0))
                                     .corner_radius(CornerRadius::same(7)),
                                 )
                                 .clicked()
@@ -738,7 +738,7 @@ pub fn draw_ui(
 
                             ui.add_space(10.0);
                             ui.label(
-                                RichText::new("Or drag & drop any .glb / .gltf file onto this window")
+                                RichText::new("Or drag & drop any .glb, .gltf, or .fbx file onto this window")
                                     .size(12.0)
                                     .color(TEXT_MUTED),
                             );
@@ -951,7 +951,7 @@ fn draw_overview_tab(
 
         ui.add_space(10.0);
         section_header(ui, "ASSET METADATA");
-        metric_row(ui, "glTF Version", &m.stats.gltf_version);
+        metric_row(ui, "Format", &m.stats.format_label);
         metric_row(ui, "File Size", &format_bytes(m.stats.file_size_bytes));
         metric_row(ui, "Load Time", &format!("{} ms", m.stats.load_time_ms));
         if let Some(gen) = &m.stats.generator {
@@ -962,7 +962,7 @@ fn draw_overview_tab(
 
         if !m.stats.extensions_used.is_empty() {
             ui.add_space(10.0);
-            section_header(ui, "GLTF EXTENSIONS");
+            section_header(ui, "EXTENSIONS / FEATURES");
             ui.horizontal_wrapped(|ui| {
                 for ext in &m.stats.extensions_used {
                     Frame::new()
@@ -994,14 +994,14 @@ fn draw_overview_tab(
                 ui.horizontal(|ui| {
                     ui.label(RichText::new("Status:").size(12.0).color(TEXT_MUTED));
                     if assoc.registered {
-                        ui.label(RichText::new("Registered (.glb, .gltf)").strong().color(GREEN));
+                        ui.label(RichText::new("Registered (.glb, .gltf, .fbx)").strong().color(GREEN));
                     } else {
                         ui.label(RichText::new("Not registered").strong().color(ACCENT_TEXT));
                     }
                 });
                 ui.add_space(4.0);
                 ui.label(
-                    RichText::new("Registers HKCU file associations so Windows Explorer recognizes .glb/.gltf files and opens them on double-click.")
+                    RichText::new("Registers HKCU file associations so Windows Explorer recognizes .glb, .gltf, and .fbx files and opens them on double-click.")
                         .size(11.0)
                         .color(TEXT_MUTED),
                 );

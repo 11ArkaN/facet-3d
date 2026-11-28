@@ -16,9 +16,9 @@ if (-not (Test-Path $exe)) {
 
 if ($Unregister) {
     & $exe --unregister
-    Write-Host "Removed .glb and .gltf associations from Windows Explorer." -ForegroundColor Yellow
+    Write-Host "Removed .glb, .gltf, and .fbx associations from Windows Explorer." -ForegroundColor Yellow
 } else {
     & $exe --register
-    Write-Host "Registered Facet 3D Viewer for .glb and .gltf in Windows Explorer:" -ForegroundColor Green
+    Write-Host "Registered Facet 3D Viewer for .glb, .gltf, and .fbx in Windows Explorer:" -ForegroundColor Green
     Write-Host "  $exe"
 }

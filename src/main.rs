@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod camera;
+mod fbx_loader;
 mod file_assoc;
 mod model;
 mod renderer;
@@ -9,7 +10,7 @@ mod ui;
 
 use camera::{CameraPreset, OrbitCamera};
 use file_assoc::FileAssocStatus;
-use model::{is_model_path, list_sibling_models, load_gltf_model, LoadedModel, SiblingModel};
+use model::{is_model_path, list_sibling_models, load_model, LoadedModel, SiblingModel};
 use renderer::{SceneRenderer, ViewerSettings};
 use std::path::{Path, PathBuf};
 use std::sync::{mpsc, Arc};
@@ -149,9 +150,9 @@ fn create_fast_headless_gpu() -> Result<(wgpu::Device, wgpu::Queue), String> {
 }
 
 fn run_headless_screenshot(model_path: &Path, out_png: &Path) -> Result<(), String> {
-    // Load GLB concurrently with GPU initialization!
+    // Load 3D model concurrently with GPU initialization!
     let path_owned = model_path.to_path_buf();
-    let loader_handle = std::thread::spawn(move || load_gltf_model(&path_owned));
+    let loader_handle = std::thread::spawn(move || load_model(&path_owned));
 
     let (device, queue) = create_fast_headless_gpu()?;
     let width = 1280u32;
@@ -260,7 +261,7 @@ impl FacetApp {
         let proxy = self.proxy.clone();
         std::thread::spawn(move || {
             let canonical = std::fs::canonicalize(&path).unwrap_or(path);
-            let result = load_gltf_model(&canonical);
+            let result = load_model(&canonical);
             let siblings = list_sibling_models(&canonical);
             let _ = proxy.send_event(UserEvent::ModelLoaded(Box::new(AsyncLoadOutput {
                 generation: gen,
@@ -320,8 +321,10 @@ impl FacetApp {
 
     fn open_file_dialog(&mut self) {
         let mut dlg = rfd::FileDialog::new()
-            .set_title("Open 3D GLB / glTF Model")
-            .add_filter("3D Models (GLB, glTF)", &["glb", "gltf"]);
+            .set_title("Open 3D Model")
+            .add_filter("3D Models (GLB, glTF, FBX)", &["glb", "gltf", "fbx"])
+            .add_filter("glTF / GLB", &["glb", "gltf"])
+            .add_filter("Autodesk FBX", &["fbx"]);
         if let Some(m) = &self.model {
             if let Some(parent) = m.stats.file_path.parent() {
                 dlg = dlg.set_directory(parent);
@@ -594,7 +597,7 @@ impl FacetApp {
                 Ok(st) => {
                     self.assoc_status = st;
                     self.ui_state
-                        .set_toast("Registered .glb & .gltf in Windows Explorer", false);
+                        .set_toast("Registered .glb, .gltf & .fbx in Windows Explorer", false);
                 }
                 Err(e) => self.ui_state.set_toast(e, true),
             }
@@ -604,7 +607,7 @@ impl FacetApp {
                 Ok(st) => {
                     self.assoc_status = st;
                     self.ui_state
-                        .set_toast("Removed Windows Explorer .glb association", false);
+                        .set_toast("Removed Windows Explorer 3D file associations", false);
                 }
                 Err(e) => self.ui_state.set_toast(e, true),
             }
@@ -806,7 +809,7 @@ impl ApplicationHandler<UserEvent> for FacetApp {
                     self.request_load_model_async(path);
                 } else {
                     self.ui_state
-                        .set_toast("Please drop a .glb or .gltf 3D model file", true);
+                        .set_toast("Please drop a .glb, .gltf, or .fbx 3D model file", true);
                 }
             }
             WindowEvent::MouseInput { state, button, .. } => {
@@ -1039,7 +1042,7 @@ fn main() {
         let p_proxy = proxy.clone();
         std::thread::spawn(move || {
             let canonical = std::fs::canonicalize(&path).unwrap_or(path);
-            let result = load_gltf_model(&canonical);
+            let result = load_model(&canonical);
             let siblings = list_sibling_models(&canonical);
             let out = AsyncLoadOutput {
                 generation: 1,

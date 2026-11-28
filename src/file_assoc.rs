@@ -19,6 +19,7 @@ mod imp {
 
     const PROG_ID_GLB: &str = "Facet.GLBModel";
     const PROG_ID_GLTF: &str = "Facet.GLTFModel";
+    const PROG_ID_FBX: &str = "Facet.FBXModel";
     const APP_NAME: &str = "Facet 3D Viewer";
     const CAPABILITIES_PATH: &str = r"Software\Facet\Capabilities";
 
@@ -71,6 +72,11 @@ mod imp {
             .ok()
             .and_then(|k| k.get_value::<String, _>("").ok());
 
+        let fbx_default = hkcu
+            .open_subkey_with_flags(r"Software\Classes\.fbx", KEY_READ)
+            .ok()
+            .and_then(|k| k.get_value::<String, _>("").ok());
+
         let user_choice_prog_id = hkcu
             .open_subkey_with_flags(
                 r"Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.glb\UserChoice",
@@ -88,7 +94,11 @@ mod imp {
         let ext_points_to_us = glb_default
             .as_deref()
             .map(|p| p.eq_ignore_ascii_case(PROG_ID_GLB))
-            .unwrap_or(false);
+            .unwrap_or(false)
+            && fbx_default
+                .as_deref()
+                .map(|p| p.eq_ignore_ascii_case(PROG_ID_FBX))
+                .unwrap_or(false);
 
         let user_choice_ok = match user_choice_prog_id.as_deref() {
             None => true,
@@ -116,6 +126,7 @@ mod imp {
         for (prog_id, friendly_type) in [
             (PROG_ID_GLB, "glTF Binary 3D Model"),
             (PROG_ID_GLTF, "glTF 3D Scene"),
+            (PROG_ID_FBX, "Autodesk FBX 3D Model"),
         ] {
             let base = format!(r"Software\Classes\{prog_id}");
             let (prog_key, _) = hkcu
@@ -156,6 +167,7 @@ mod imp {
         for (ext, prog_id, mime) in [
             (".glb", PROG_ID_GLB, "model/gltf-binary"),
             (".gltf", PROG_ID_GLTF, "model/gltf+json"),
+            (".fbx", PROG_ID_FBX, "model/vnd.fbx"),
         ] {
             let ext_base = format!(r"Software\Classes\{ext}");
             let (ext_key, _) = hkcu
@@ -206,6 +218,7 @@ mod imp {
             .map_err(|e| format!("Failed creating SupportedTypes: {e}"))?;
         let _ = supported_types.set_value(".glb", &"");
         let _ = supported_types.set_value(".gltf", &"");
+        let _ = supported_types.set_value(".fbx", &"");
 
         let (cap_key, _) = hkcu
             .create_subkey(CAPABILITIES_PATH)
@@ -216,7 +229,7 @@ mod imp {
         cap_key
             .set_value(
                 "ApplicationDescription",
-                &"Native Rust PBR 3D viewer for GLB and glTF models",
+                &"Native Rust PBR 3D viewer for GLB, glTF, and FBX models",
             )
             .map_err(|e| format!("Registry write error: {e}"))?;
 
@@ -228,6 +241,9 @@ mod imp {
             .map_err(|e| format!("Registry write error: {e}"))?;
         fa_key
             .set_value(".gltf", &PROG_ID_GLTF)
+            .map_err(|e| format!("Registry write error: {e}"))?;
+        fa_key
+            .set_value(".fbx", &PROG_ID_FBX)
             .map_err(|e| format!("Registry write error: {e}"))?;
 
         let (reg_apps, _) = hkcu
@@ -247,6 +263,7 @@ mod imp {
 
         let _ = hkcu.delete_subkey_all(format!(r"Software\Classes\{PROG_ID_GLB}"));
         let _ = hkcu.delete_subkey_all(format!(r"Software\Classes\{PROG_ID_GLTF}"));
+        let _ = hkcu.delete_subkey_all(format!(r"Software\Classes\{PROG_ID_FBX}"));
         let _ = hkcu.delete_subkey_all(format!(r"Software\Classes\Applications\{exe_name}"));
         let _ = hkcu.delete_subkey_all(r"Software\Facet");
 
@@ -256,7 +273,11 @@ mod imp {
             let _ = reg_apps.delete_value("Facet");
         }
 
-        for (ext, prog_id) in [(".glb", PROG_ID_GLB), (".gltf", PROG_ID_GLTF)] {
+        for (ext, prog_id) in [
+            (".glb", PROG_ID_GLB),
+            (".gltf", PROG_ID_GLTF),
+            (".fbx", PROG_ID_FBX),
+        ] {
             if let Ok(owp) = hkcu.open_subkey_with_flags(
                 format!(r"Software\Classes\{ext}\OpenWithProgids"),
                 KEY_SET_VALUE,

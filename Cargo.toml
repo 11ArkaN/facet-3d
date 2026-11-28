@@ -1,12 +1,12 @@
 [package]
 name = "facet"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
-description = "Fast, native Rust desktop 3D viewer for GLB and glTF 2.0 models with full PBR, textures, and Windows Explorer integration"
+description = "Fast, native Rust desktop 3D viewer for GLB, glTF 2.0, and FBX models with full PBR, textures, and Windows Explorer integration"
 license = "MIT"
 repository = "https://github.com/11ArkaN/facet-3d"
 homepage = "https://github.com/11ArkaN/facet-3d"
-keywords = ["gltf", "glb", "3d-viewer", "wgpu", "pbr"]
+keywords = ["gltf", "glb", "fbx", "3d-viewer", "wgpu", "pbr"]
 categories = ["graphics", "rendering", "visualization"]
 
 [dependencies]
@@ -28,6 +28,7 @@ gltf = { version = "1.4", features = [
     "KHR_texture_transform",
     "KHR_lights_punctual",
 ] }
+ufbx = "0.11.5"
 glam = { version = "0.29", features = ["bytemuck"] }
 bytemuck = { version = "1.21", features = ["derive"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "tga"] }

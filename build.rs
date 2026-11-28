@@ -4,7 +4,7 @@ fn main() {
         let mut res = winresource::WindowsResource::new();
         res.set_icon("assets/icons/icon.ico");
         res.set("ProductName", "Facet 3D Viewer");
-        res.set("FileDescription", "Facet - Native Rust 3D GLB/glTF Viewer");
+        res.set("FileDescription", "Facet - Native Rust 3D GLB/glTF/FBX Viewer");
         res.set("LegalCopyright", "Facet");
         if let Err(e) = res.compile() {
             println!("cargo:warning=Failed to embed Windows icon resource: {e}");
